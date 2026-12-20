@@ -22,27 +22,28 @@ This is the package structure:
 ## How to contribute
 
 If you want to contribute, clone the repo and create PRs for the changes you us to merge. To merge a PR we will review if the code follows the development standard we have, if all the test pass, etc.
-There are several scripts to help you create an image with all the tools from scratch. All scripts are run from the repository root.
+The Cuis of the project is managed with [cuisenv](https://github.com/Cuis-Smalltalk/cuisenv), so install it first. All commands are run from the repository root.
 
-**First-time setup:**
+**Build an image with all the tools:**
 ```sh
-./bin/downloadPackages.sh Packages
 ./bin/buildDevelopmentImage.sh
 ```
 
-**Build + run (fresh image):**
+**Build it with LiveTyping support (macOS only):**
 ```sh
-./bin/runNewDevelopmentImage.sh
+./bin/buildDevelopmentImage.sh --live-typing
 ```
 
-**Run existing image:**
+**Run it:**
 ```sh
-./bin/runDevelopmentImage.sh
+cuis
 ```
 
-**Run with LiveTyping support:**
+**Run it with the MCP server:**
 ```sh
-./bin/runLiveTypingDevelopmentImage.sh
+cuis --mcpHttpPort=2358 --noAuthentication
 ```
+
+To build a fresh image, delete `.cuis` first. It contains the current image, so save your packages before.
 
 

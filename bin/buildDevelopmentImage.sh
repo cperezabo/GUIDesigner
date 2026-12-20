@@ -1,40 +1,37 @@
-#!/bin/sh
+#!/bin/bash
 
 set -euo pipefail
 
-BIN_FOLDER="$(cd "$(dirname "$0")" && pwd)"
-CUIS_REPOSITORY_FOLDER="Cuis-Smalltalk-Dev"
+LIVE_TYPING_FEATURES=""
+case "${1:-}" in
+  --live-typing) LIVE_TYPING_FEATURES="LiveTyping ExtraRefactoringsLiveTyping MCPServerLiveTyping MCPServerLiveTypingRefactorings" ;;
+  "") ;;
+  *) echo "Usage: $0 [--live-typing]" >&2; exit 1 ;;
+esac
 
-# Clone the Cuis repository if it doesn't exist
-if [ ! -d "$CUIS_REPOSITORY_FOLDER" ]; then
-  git clone \
-  --depth 1 \
-  --single-branch \
-  https://github.com/Cuis-Smalltalk/Cuis-Smalltalk-Dev.git \
-  "$CUIS_REPOSITORY_FOLDER"
+./bin/downloadPackages.sh
+cuisenv clone hernanwilkinson/Cuis-MCPServer
+
+if [ -n "$LIVE_TYPING_FEATURES" ]; then
+  cuisenv clone hernanwilkinson/LiveTyping
+  # LiveTyping needs its own VM (macOS only). cuis opens the one in .cuis/base
+  curl --fail --location --progress-bar --output .cuis/LiveTypingVM.zip https://github.com/hernanwilkinson/LiveTyping/releases/download/LiveTypingVM/LiveTypingVM.zip
+  unzip -q .cuis/LiveTypingVM.zip -d .cuis
+  rm -r .cuis/base/CuisVM.app .cuis/LiveTypingVM.zip
+  mv .cuis/LiveTypingVM.app .cuis/base/CuisVM.app
 fi
 
-cd "$CUIS_REPOSITORY_FOLDER"
-git pull
-
-GUI_DESIGNER_IMAGE_TIMESTAMP=$(date +%Y-%m-%d_%H-%M-%S)
-GUI_DESIGNER_PATH_PREFIX="CuisImage/GUIDesigner_$GUI_DESIGNER_IMAGE_TIMESTAMP"
-GUI_DESIGNER_IMAGE_PATH="$GUI_DESIGNER_PATH_PREFIX.image"
-
-cp CuisImage/Cuis?.?-????.image "$GUI_DESIGNER_IMAGE_PATH"
-cp CuisImage/Cuis?.?-????.changes "$GUI_DESIGNER_PATH_PREFIX.changes"
-
-../bin/downloadPackages.sh Packages
 # requireFeatures.st makes the VM exit with an error when a package can not be installed,
 # so this script stops instead of leaving a half built image (the -r option of Cuis exits with 0)
-../bin/RunCuisOnMacTerminal.sh -headless "$GUI_DESIGNER_IMAGE_PATH" \
-  -u \
-  -s "$BIN_FOLDER/requireFeatures.st" \
+# LIVE_TYPING_FEATURES should not be quoted to ensure each feature is passed separately
+VMOPT="-headless" cuis \
+  -s bin/requireFeatures.st \
     GUIDesigner-Development \
     JSON \
     WebClient \
     MCPServer \
     MCPServerExtraRefactoring \
+    $LIVE_TYPING_FEATURES \
   -d "|window|
       window := Browser open.
       window model setSelectedSystemCategory: 'GUIDesigner'.
